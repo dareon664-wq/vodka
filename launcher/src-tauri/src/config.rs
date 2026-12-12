@@ -76,7 +76,7 @@ impl Default for LaunchOptions {
     fn default() -> Self {
         Self {
             console: "series-s".into(),
-            resolution: DEFAULT.into(),
+            resolution: "1280x720".into(),
             skip_intro: true,
             stream_budget: None,
             card_budget: None,
@@ -87,9 +87,9 @@ impl Default for LaunchOptions {
             dlss_int8: "off".into(),
             rt: "hardware".into(),
             mip_bias: None,
-            subrender_workers: 8,
+            subrender_workers: 6,
             lazy_pipelines: false,
-            perf_overlay: false,
+            perf_overlay: true,
             hide_pipeline_banner: false,
             auto_minimize: true,
             game_language: "auto".into(),
@@ -103,7 +103,7 @@ impl Default for LaunchOptions {
             ds_lightbar: "dynamic".into(),
             ds_haptics: true,
             dstorage_cache_gb: None,
-            use_mfg_unlocker: true,
+            use_mfg_unlocker: false,
             mfg_unlocker: PathBuf::new(),
         }
     }
