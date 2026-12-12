@@ -103,7 +103,7 @@ impl Default for LaunchOptions {
             ds_lightbar: "dynamic".into(),
             ds_haptics: true,
             dstorage_cache_gb: None,
-            use_mfg_unlocker: false,
+            use_mfg_unlocker: true,
             mfg_unlocker: PathBuf::new(),
         }
     }
