@@ -31,14 +31,37 @@ const SPIN_MARGIN: Duration = Duration::from_micros(1500);
 
 /// Splits a wait duration into `(coarse_sleep, spin_tail)`: sleeps up to
 /// [`SPIN_MARGIN`] before the deadline and spins the remaining tail.
+fn split_with_margin(wait: Duration, margin: Duration) -> (Duration, Duration) {
+    let tail = wait.min(margin);
+    (wait - tail, tail)
+}
+
+#[cfg(test)]
 fn sleep_spin_split(wait: Duration) -> (Duration, Duration) {
-    if wait.is_zero() {
-        return (Duration::ZERO, Duration::ZERO);
-    }
-    if wait > SPIN_MARGIN {
-        (wait - SPIN_MARGIN, SPIN_MARGIN)
-    } else {
-        (Duration::ZERO, wait)
+    split_with_margin(wait, SPIN_MARGIN)
+}
+
+// Optional CPU-contention tuning. Keep upstream pacing by default.
+fn configured_spin_margin() -> Duration {
+    static MARGIN: std::sync::OnceLock<Duration> = std::sync::OnceLock::new();
+    *MARGIN.get_or_init(|| {
+        std::env::var("LARP_FRAME_SPIN_US")
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .filter(|&us| us <= 1500)
+            .map(Duration::from_micros)
+            .unwrap_or(SPIN_MARGIN)
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn custom_spin_margin_preserves_total_wait() {
+    let wait = Duration::from_micros(2000);
+    for us in [0, 500, 750, 1500, 3000] {
+        let (sleep, spin) = split_with_margin(wait, Duration::from_micros(us));
+        assert_eq!(sleep + spin, wait);
+        assert!(spin <= Duration::from_micros(us));
     }
 }
 
@@ -51,7 +74,7 @@ fn sleep_then_spin(wait: Duration) {
     let Some(deadline) = Instant::now().checked_add(wait) else {
         return;
     };
-    let (coarse, _) = sleep_spin_split(wait);
+    let (coarse, _) = split_with_margin(wait, configured_spin_margin());
     if !coarse.is_zero() {
         std::thread::sleep(coarse);
     }
