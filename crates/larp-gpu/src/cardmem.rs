@@ -120,7 +120,7 @@ impl Figures {
     /// What the layer aims to stay under: the budget less a sixteenth of
     /// it, at least [`MARGIN_LEAST`].
     pub(crate) fn target(&self) -> u64 {
-        self.budget.saturating_sub((self.budget / 16).max(MARGIN_LEAST))
+        self.budget.saturating_sub((self.budget / 16).max(configured_margin()))
     }
 
     /// The free space the streamed textures' heaps are held at while the
@@ -134,6 +134,20 @@ impl Figures {
 
 /// The least margin between the budget and the target.
 const MARGIN_LEAST: u64 = 256 << 20;
+
+// Optional earlier cache trimming on memory-constrained systems. This does
+// not change the title's streaming pool or required-resource allocations.
+fn configured_margin() -> u64 {
+    static MARGIN: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *MARGIN.get_or_init(|| {
+        std::env::var("LARP_CARD_MARGIN_MB")
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .filter(|&mb| (256..=768).contains(&mb))
+            .map(|mb| mb << 20)
+            .unwrap_or(MARGIN_LEAST)
+    })
+}
 /// The bounds of [`Figures::reserve`].
 const RESERVE_LEAST: u64 = 256 << 20;
 const RESERVE_MOST: u64 = 1 << 30;
